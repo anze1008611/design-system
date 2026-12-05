@@ -1,0 +1,15 @@
+<section id="steer" data-transition="fade">
+<div class="head rise" style="--i:0">
+<p class="eyebrow">记忆笔记 · 引导</p>
+<h2>告诉它记忆用来做什么，而非怎么用</h2>
+</div>
+<div style="display:grid; grid-template-columns:600px 1024px; gap:40px; align-items:center; flex:1">
+<div class="col">
+<div class="card fragment" style="padding:24px"><p class="tag">对前沿模型</p><p>只告诉 Opus 4.7、Opus 5 “有一个记忆文件夹”就够了。</p></div>
+<div class="card fragment" style="padding:24px"><p class="tag">过度规定有害</p><p>“只记录失败”的规则让记忆收益大幅缩水：Opus 5 −0.234，Opus 4.7 −0.150。</p></div>
+<div class="card fragment" style="padding:24px"><p class="tag">对旧模型</p><p>提示 Sonnet 4.6 读记忆、验证理论，得分几乎翻倍：0.330 → 0.641。</p></div>
+</div>
+<img class="fig rise" style="--i:1; width:1024px; height:616px" src="images/fig05.webp" alt="图5 左：Sonnet 4.6 在 CL-Bench 上基线 0.330、有记忆 0.364、有记忆加改进指令 0.641，参考线 Opus 4.7 0.700、Opus 5 0.828。右：被要求只记录失败时各模型记忆收益的变化：Opus 5 −0.234，Opus 4.7 −0.150，Sonnet 4.6 −0.020">
+</div>
+<aside>图 5 左：Sonnet 4.6 有无记忆引导提示的对比；右：被要求“只记录失败”后各模型记忆收益的变化。补充：Sonnet 5 在不加提示时 10 次里有 9 次会先读记忆再作答，Sonnet 4.6 不到一半。对前沿模型，简单的指引即可——被要求时，或遇到明显值得记的事时，就写笔记。</aside>
+</section>

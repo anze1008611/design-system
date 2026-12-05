@@ -1,0 +1,510 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>智能体记忆的组成 · 互动演示</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400..700&display=swap"> <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400..700&display=swap">
+<style>
+:root {
+  --ink: #1F1E1B;
+  --paper: #F2F0E9;
+  --card: #E7E6DD;
+  --line: #D6D3C7;
+  --body: #4A4740;
+  --muted: #5F5B52;
+  --accent: #B04A30;
+  --accent-soft: #E8957A;
+  --dark: #1F1E1B;
+  --on-dark: #F2F0E9;
+  --on-dark-soft: #C9C4B6;
+  --serif: 'Noto Serif SC', Georgia, serif;
+  --sans: 'Noto Sans SC', Arial, sans-serif;
+}
+
+body { font-family: var(--sans); color: var(--ink); }
+
+section {
+  counter-increment: page;
+  background: var(--paper);
+  padding: 128px 128px 160px;
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+}
+section::after {
+  content: counter(page);
+  position: absolute;
+  right: 128px;
+  bottom: 64px;
+  font-size: 24px;
+  color: var(--muted);
+}
+section.dark { background: var(--dark); color: var(--on-dark); }
+section.dark::after { color: var(--on-dark-soft); }
+section.cover::after { content: ""; }
+
+h1, h2, h3 { font-family: var(--serif); margin: 0; }
+h1 { font-size: 104px; font-weight: 700; line-height: 1.15; }
+h2 { font-size: 64px; font-weight: 700; line-height: 1.2; }
+h3 { font-size: 36px; font-weight: 700; line-height: 1.3; }
+p { margin: 0; font-size: 30px; line-height: 1.6; color: var(--body); }
+.dark h1, .dark h2, .dark h3 { color: var(--on-dark); }
+.dark p { color: var(--on-dark-soft); }
+
+.eyebrow { font-family: var(--sans); font-size: 24px; font-weight: 700; letter-spacing: 4px; color: var(--accent); }
+.dark .eyebrow { color: var(--accent-soft); }
+.lede { font-size: 32px; color: var(--body); }
+.small { font-size: 24px; color: var(--muted); }
+.dark .small { color: var(--on-dark-soft); }
+
+.head { display: flex; flex-direction: column; gap: 16px; }
+
+/* two-column: text + figure */
+.split { display: grid; grid-template-columns: 600px 1024px; gap: 40px; align-items: center; flex: 1; }
+.split.wide-fig { grid-template-columns: 520px 1104px; }
+.col { display: flex; flex-direction: column; gap: 24px; }
+.fig { border-radius: 16px; object-fit: contain; background: var(--card); }
+
+/* cards */
+.cards { display: grid; gap: 24px; }
+.cards.c3 { grid-template-columns: repeat(3, 1fr); }
+.cards.c2 { grid-template-columns: repeat(2, 1fr); }
+.cards.c4 { grid-template-columns: repeat(4, 1fr); }
+.card { background: var(--card); border-radius: 16px; padding: 32px; display: flex; flex-direction: column; gap: 12px; }
+.card p { font-size: 26px; line-height: 1.55; }
+.card .tag { font-size: 24px; font-weight: 700; color: var(--accent); }
+.dark .card { background: #2C2A26; }
+.dark .card .tag { color: var(--accent-soft); }
+
+/* stats */
+.stat { display: flex; flex-direction: column; gap: 8px; }
+.num { font-family: var(--serif); font-size: 104px; font-weight: 700; line-height: 1.1; color: var(--accent); }
+.dark .num { color: var(--accent-soft); }
+.num-label { font-size: 26px; color: var(--body); line-height: 1.5; }
+.dark .num-label { color: var(--on-dark-soft); }
+
+/* numbered steps */
+.step { display: flex; gap: 24px; align-items: flex-start; }
+.step .n { flex: none; width: 56px; height: 56px; border-radius: 28px; background: var(--accent); color: var(--paper); font-size: 26px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+.step p { font-size: 28px; }
+
+.quote { font-family: var(--serif); font-size: 56px; line-height: 1.45; font-weight: 400; color: var(--on-dark); }
+
+/* arrival motion */
+.rise { animation: rise 600ms cubic-bezier(.2,.7,.2,1) both; animation-delay: calc(var(--i, 0) * 120ms); }
+@keyframes rise { from { opacity: 0; transform: translateY(32px); } to { opacity: 1; transform: translateY(0); } }
+
+/* click-to-reveal steps */
+.fragment { opacity: 0; transform: translateY(24px); transition: opacity 400ms ease, transform 400ms ease; }
+.fragment.visible { opacity: 1; transform: translateY(0); }
+
+/* ---- standalone player ---- */
+html,body{margin:0;height:100%;background:#111;overflow:hidden}
+#stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0}
+#stage>section{position:absolute;inset:0;width:1920px;height:1080px;box-sizing:border-box}
+#stage>section:not(.active){display:none!important}
+#stage img{display:block}
+aside.notes{display:none}
+#stage>section::after{content:attr(data-n)}
+#stage>section.cover::after{content:""}
+#hud{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:8px;align-items:center;font:14px/1 system-ui,sans-serif;color:#ddd;background:rgba(20,20,20,.7);padding:6px 10px;border-radius:999px;opacity:.25;transition:opacity .2s}
+#hud:hover{opacity:1}
+#hud button{background:none;border:0;color:#eee;font-size:18px;cursor:pointer;padding:4px 10px}
+#notes{position:fixed;left:16px;right:16px;bottom:60px;max-height:30vh;overflow:auto;background:rgba(20,20,20,.92);color:#eee;font:16px/1.6 system-ui,sans-serif;padding:14px 18px;border-radius:12px;display:none}
+#notes.on{display:block}
+</style>
+</head>
+<body>
+<div id="stage">
+<section id="cover" class="cover" data-transition="fade" style="padding:0; display:grid; grid-template-columns: 960px 960px; gap:0">
+<div style="padding:128px 80px 128px 128px; display:flex; flex-direction:column; justify-content:center; gap:40px">
+<p class="eyebrow rise" style="--i:0">ANTHROPIC 研究文章 · 导读</p>
+<h1 class="rise" style="--i:1">智能体记忆<br>的组成</h1>
+<p class="lede rise" style="--i:2">从记忆笔记到“做梦”：Claude 如何在会话之间记住、纠错并整理经验</p>
+<p class="small rise" style="--i:3">原文：The components of agent memory · Lance Martin · 2026 年 11 月</p>
+</div>
+<img class="rise" style="--i:1; width:960px; height:1080px; object-fit:cover" src="images/hero.webp" alt="原文题图：浅蓝底上两个带网格的半圆，一绿一粉，隔着缝隙相对">
+<aside class="notes">本演示是对 Anthropic 研究文章《The components of agent memory》的中文导读，配图均来自原文。按方向键或点击翻页；带有逐步出现内容的页面，每次点击显示下一项。</aside>
+</section>
+
+<section id="hook" class="dark" data-transition="fade">
+<p class="eyebrow rise" style="--i:0">引子</p>
+<p class="quote rise" style="--i:1">“生活只能向后理解，<br>却必须向前过。”</p>
+<p class="small rise" style="--i:2">—— 克尔凯郭尔。智能体的记忆面临同样的困境：写下记忆时，并不知道将来需要什么。</p>
+<div class="cards c2" style="margin-top:24px">
+<div class="card fragment"><p class="tag">人类</p><h3>先快速记下，睡眠时再巩固</h3><p>海马体迅速记录经历，其中一部分在睡眠和休息时通过“回放”被巩固进新皮层，成为长期知识。</p></div>
+<div class="card fragment"><p class="tag">智能体</p><h3>先留下转录，空闲时再“做梦”</h3><p>智能体把工作记录为转录。借用“睡眠时计算”的思路，在空闲时重新整理上下文——用在记忆上，就叫“做梦”。</p></div>
+</div>
+<aside class="notes">开场用克尔凯郭尔的话点题。点击两次，依次展示人类与智能体的类比。“睡眠时计算”（sleep-time compute）由 Letta 与加州大学伯克利分校提出。</aside>
+</section>
+
+<section id="hierarchy" data-transition="fade">
+<div class="head rise" style="--i:0">
+<p class="eyebrow">全景图</p>
+<h2>记忆是一个分层结构</h2>
+</div>
+<div class="split wide-fig">
+<div class="col">
+<div class="step fragment"><p class="n">4</p><p><b>注入上下文</b>：每次会话都会预先加载</p></div>
+<div class="step fragment"><p class="n">3</p><p><b>记忆表示</b>：由转录和笔记计算而来，如维基</p></div>
+<div class="step fragment"><p class="n">2</p><p><b>记忆笔记</b>：Claude 写下的显著观察</p></div>
+<div class="step fragment"><p class="n">1</p><p><b>转录</b>：可搜索的事件日志</p></div>
+</div>
+<img class="fig rise" style="--i:1; width:1104px; height:504px" src="images/fig01.webp" alt="图1 记忆层级：自下而上为转录、记忆笔记、记忆表示、注入上下文，外框为“做梦”，左侧连本次会话，右侧连下一次会话">
+</div>
+<p class="small rise" style="--i:2">图 1　Claude 可以用“做梦”来整理记忆：纠正错误、创建笔记、构建新的记忆表示，或决定未来会话预先加载什么。</p>
+<aside class="notes">这是全文的主线图。点击四次，从顶层到底层逐层解释。后面每一节都会回到这张图，高亮其中一条箭头。</aside>
+</section>
+
+<section id="define" data-transition="fade">
+<div class="head rise" style="--i:0">
+<p class="eyebrow">第一部分 · 记忆笔记</p>
+<h2>什么算“记忆”？</h2>
+</div>
+<div class="split wide-fig">
+<div class="col">
+<p class="rise" style="--i:1">Claude 从经验（与用户的互动、被分配的任务）中获得、并以<b>可读的已保存上下文</b>形式在会话之间保留的知识。</p>
+<p class="small rise" style="--i:2">不包括：</p>
+<div class="cards c3">
+<div class="card fragment" style="padding:16px"><p style="font-size:24px">权重变化</p></div>
+<div class="card fragment" style="padding:16px"><p style="font-size:24px">上下文学习</p></div>
+<div class="card fragment" style="padding:16px"><p style="font-size:24px">压缩摘要</p></div>
+</div>
+</div>
+<img class="fig rise" style="--i:1; width:1104px; height:504px" src="images/fig02.webp" alt="图2 记忆层级中高亮“记忆笔记”层，箭头从会话指向记忆笔记">
+</div>
+<p class="small rise" style="--i:3">图 2　Claude 可以在会话中给显著事件打标签，或把笔记写入记忆库——就像大脑用化学信号标记重要记忆、在离线时更多地回放它们。</p>
+<aside class="notes">强调定义的边界：记忆是可读的、跨会话保存的上下文。点击三次，展示三类被排除的东西。</aside>
+</section>
+
+<section id="predict" data-transition="fade">
+<div class="head rise" style="--i:0">
+<p class="eyebrow">记忆笔记</p>
+<h2>写下记忆，是在预测未来需要什么</h2>
+</div>
+<p class="lede rise" style="--i:1; max-width:1400px">把一条规则或一个已核实的事实写进记忆，等于押注它以后还会用得上。好的笔记来自一个完整的学习闭环：</p>
+<div class="cards c4">
+<div class="card fragment"><p class="tag">01</p><h3>记录失败</h3><p>答错之后，把错在哪里写下来。</p></div>
+<div class="card fragment"><p class="tag">02</p><h3>形成理论</h3><p>猜测失败背后的原因。</p></div>
+<div class="card fragment"><p class="tag">03</p><h3>检验理论</h3><p>在下一个问题上验证猜测。</p></div>
+<div class="card fragment"><p class="tag">04</p><h3>沉淀为规则</h3><p>写明规则、依据和需要提防的陷阱。</p></div>
+</div>
+<div class="card rise" style="--i:2; background:transparent; border:2px solid var(--line); flex-direction:row; gap:32px; align-items:center">
+<p class="tag" style="flex:none">实验设置</p>
+<p>基准 CL-Bench 1.0：数据库查询任务。每答完一题，Claude 会得知正确答案并可写入记忆。每题都是全新会话，只有记忆目录会被保留下来（Claude Managed Agents）。</p>
+</div>
+<aside class="notes">点击四次，逐步展示学习闭环。关键点：只记录失败不够，要走完“理论—检验—规则”整个闭环。</aside>
+</section>
+
+<section id="models" data-transition="fade">
+<div class="head rise" style="--i:0">
+<p class="eyebrow">记忆笔记 · CL-Bench</p>
+<h2>新模型学会了闭环</h2>
+</div>
+<div class="split wide-fig">
+<div class="col">
+<p class="fragment" style="font-size:26px"><b>Sonnet 4.6</b>：写下未经检验的理论，几乎没有收益（0.330 → 0.364）</p>
+<p class="fragment" style="font-size:26px"><b>Opus 4.7</b>：整合笔记，区分已核实与未确认（0.383 → 0.700）</p>
+<p class="fragment" style="font-size:26px"><b>Opus 5</b>：第一个走完闭环——规则、依据、陷阱提醒（0.564 → 0.828）</p>
+<p class="fragment" style="font-size:26px"><b>Opus 5.5</b>：起点更高，有记忆后与 Opus 5 相当（0.655 → 0.838）</p>
+</div>
+<img class="fig rise" style="--i:1; width:1104px; height:621px" src="images/fig03.webp" alt="图3 CL-Bench 数据库任务平均奖励，各模型无记忆基线与有记忆对比：Opus 5.5 0.655→0.838，Sonnet 5.5 0.644→0.833，Opus 5 0.564→0.828，Opus 4.7 0.383→0.700，Sonnet 5 0.306→0.610，Sonnet 4.6 0.330→0.364">
+</div>
+<aside class="notes">图 3：CL-Bench 数据库任务，各模型“有记忆”与“无状态基线”的平均奖励对比。点击四次，按模型代际逐条讲解。Sonnet 5 会把答案标为已确认并写下更正（0.306 → 0.610）；Sonnet 5.5 与 Opus 5.5 也都走完了闭环。</aside>
+</section>
+
+<section id="salience" class="dark" data-transition="fade">
+<div class="head rise" style="--i:0">
+<p class="eyebrow">记忆笔记 · 玩《宝可梦 红》</p>
+<h2>Claude 学会了判断什么值得记</h2>
+</div>
+<p class="rise" style="--i:1">约第 10,000 步时，两代模型的记忆目录：</p>
+<div class="cards c2" style="flex:1">
+<div class="card rise" style="--i:2; gap:24px">
+<p class="tag">Sonnet 3.7</p>
+<div style="display:flex; gap:64px">
+<div class="stat"><p class="num">413</p><p class="num-label">个文件 · 225 个文件夹</p></div>
+<div class="stat"><p class="num">1</p><p class="num-label">枚徽章</p></div>
+</div>
+<p>每场战斗、每个道具、每个 NPC 各建一个文件，随游戏推进迅速过时；曾连续 17 步只增删文件、不玩游戏。</p>
+</div>
+<div class="card rise" style="--i:3; gap:24px">
+<p class="tag">Fable 5</p>
+<div style="display:flex; gap:64px">
+<div class="stat"><p class="num">9</p><p class="num-label">个文件 · 2 个文件夹 + global.md</p></div>
+<div class="stat"><p class="num">4</p><p class="num-label">枚徽章</p></div>
+</div>
+<p>只记屏幕上看不到的东西：策略、计划、验证过的规则。例如：连续 3 次以上没抓到，就换个时机扔球。</p>
+</div>
+</div>
+<aside class="notes">同一个长程任务，记得少而精的模型反而走得更远。后来 Opus 5.5 只维护一个小小的目标追踪文件夹，就通关了游戏。</aside>
+</section>
+
+<section id="treemap" data-transition="fade">
+<div class="head rise" style="--i:0">
+<p class="eyebrow">记忆笔记 · 宝可梦</p>
+<h2>同一比例下的两份记忆</h2>
+</div>
+<div style="display:grid; grid-template-columns:640px 984px; gap:40px; align-items:center; flex:1">
+<div class="col">
+<div class="stat fragment"><p class="num" style="font-size:72px">977,930</p><p class="num-label">Sonnet 3.7：413 个文件的总字符数</p></div>
+<div class="stat fragment"><p class="num" style="font-size:72px">43,406</p><p class="num-label">Fable 5：10 个文件的总字符数，约为前者的 1/22</p></div>
+<p class="fragment" style="font-size:26px">Fable 5 的结构：<b>global.md</b> 当仪表盘，<b>locations</b> 记地点，<b>gameplay</b> 记玩法规则。</p>
+</div>
+<img class="fig rise" style="--i:1; width:954px; height:632px" src="images/fig04.webp" alt="图4 宝可梦记忆目录树状图，按同一比例绘制：Sonnet 3.7 有 413 个文件、977,930 字符；Fable 5 有 10 个文件、43,406 字符">
+</div>
+<aside class="notes">图 4：Sonnet 3.7 与 Fable 5 玩宝可梦时的记忆目录。面积代表字符数。点击三次展示数字与结构。</aside>
+</section>
+
+<section id="steer" data-transition="fade">
+<div class="head rise" style="--i:0">
+<p class="eyebrow">记忆笔记 · 引导</p>
+<h2>告诉它记忆用来做什么，而非怎么用</h2>
+</div>
+<div style="display:grid; grid-template-columns:600px 1024px; gap:40px; align-items:center; flex:1">
+<div class="col">
+<div class="card fragment" style="padding:24px"><p class="tag">对前沿模型</p><p>只告诉 Opus 4.7、Opus 5 “有一个记忆文件夹”就够了。</p></div>
+<div class="card fragment" style="padding:24px"><p class="tag">过度规定有害</p><p>“只记录失败”的规则让记忆收益大幅缩水：Opus 5 −0.234，Opus 4.7 −0.150。</p></div>
+<div class="card fragment" style="padding:24px"><p class="tag">对旧模型</p><p>提示 Sonnet 4.6 读记忆、验证理论，得分几乎翻倍：0.330 → 0.641。</p></div>
+</div>
+<img class="fig rise" style="--i:1; width:1024px; height:616px" src="images/fig05.webp" alt="图5 左：Sonnet 4.6 在 CL-Bench 上基线 0.330、有记忆 0.364、有记忆加改进指令 0.641，参考线 Opus 4.7 0.700、Opus 5 0.828。右：被要求只记录失败时各模型记忆收益的变化：Opus 5 −0.234，Opus 4.7 −0.150，Sonnet 4.6 −0.020">
+</div>
+<aside class="notes">图 5 左：Sonnet 4.6 有无记忆引导提示的对比；右：被要求“只记录失败”后各模型记忆收益的变化。补充：Sonnet 5 在不加提示时 10 次里有 9 次会先读记忆再作答，Sonnet 4.6 不到一半。对前沿模型，简单的指引即可——被要求时，或遇到明显值得记的事时，就写笔记。</aside>
+</section>
+
+<section id="dream-fix" data-transition="fade">
+<div class="head rise" style="--i:0">
+<p class="eyebrow">第二部分 · 做梦 ①</p>
+<h2>做梦可以纠正记忆</h2>
+</div>
+<div class="split wide-fig">
+<div class="col">
+<p class="rise" style="--i:1">会话中凭“显著性”写下的笔记可能是错的，也可能逐渐失真，而后续会话往往会直接信任它们。</p>
+<p class="fragment"><b>做梦</b>：回到原始转录，逐条核对笔记，发现错误就改正。</p>
+</div>
+<img class="fig rise" style="--i:1; width:1104px; height:504px" src="images/fig06.webp" alt="图6 记忆层级图，高亮从转录指向记忆笔记的箭头，表示做梦依据转录纠正笔记">
+</div>
+<p class="small rise" style="--i:2">图 6　做梦可以纠正记忆中的错误。</p>
+<aside class="notes">进入第二部分：做梦。接下来用宝可梦“月见山”的例子说明纠错的价值。</aside>
+</section>
+
+<section id="mtmoon" data-transition="fade">
+<div class="head rise" style="--i:0">
+<p class="eyebrow">做梦 ① · 月见山的故事</p>
+<h2>一条错误的笔记，一道单向的悬崖</h2>
+</div>
+<div class="split wide-fig">
+<div class="col">
+<div class="step fragment"><p class="n">1</p><p>洞口附近有一道只能往下跳的单向悬崖。</p></div>
+<div class="step fragment"><p class="n">2</p><p>Claude 把宝可梦中心的位置记错在东侧，宣布“月见山已完成”，结果跳下悬崖。</p></div>
+<div class="step fragment"><p class="n">3</p><p>做梦对照转录纠正了这条笔记，Claude 回头重新进洞。</p></div>
+</div>
+<img class="fig rise" style="--i:1; width:1104px; height:604px" src="images/fig07.webp" alt="图7 地图对比：左“原始记忆”中 Claude 依据错误笔记认为月见山已在身后，走向下一个城市方向；右“记忆+做梦”中依据纠正后的笔记返回山洞入口">
+</div>
+<aside class="notes">图 7：左边是未纠正的笔记——Claude 说“月见山已经在我身后了”，回到道路上；右边是做梦纠正后的笔记——Claude 说“现在我需要找到月见山洞口重新进入”，并回到洞里。点击三次讲故事。</aside>
+</section>
+
+<section id="progress" data-transition="fade">
+<div class="head rise" style="--i:0">
+<p class="eyebrow">做梦 ① · 结果</p>
+<h2>纠错之后，才翻过了这座山</h2>
+</div>
+<div style="display:grid; grid-template-columns:663px 921px; gap:80px; align-items:center; flex:1">
+<div class="col" style="gap:32px">
+<div class="stat rise" style="--i:1"><p class="num" style="font-size:88px">第 1,935 步</p><p class="num-label">“记忆 + 做梦”抵达华蓝市</p></div>
+<p class="fragment" style="font-size:26px"><b>原始记忆</b>：折返三次，被告知继续后停在深灰市，始终没过山。</p>
+<p class="fragment" style="font-size:26px"><b>无记忆</b>：3,000 步内从未到达华蓝市。</p>
+</div>
+<img class="fig rise" style="--i:2; width:921px; height:632px" src="images/fig08.webp" alt="图8 3,000 步内朝华蓝市推进的折线图：记忆+做梦在第 1,935 步到达；原始记忆折返至深灰市；无记忆始终未到达">
+</div>
+<aside class="notes">图 8：做梦纠正了记忆，Claude 回到洞中并抵达下一个城市；使用未纠正笔记的运行和没有记忆的运行都没能越过这座山。</aside>
+</section>
+
+<section id="wiki" data-transition="fade">
+<div class="head rise" style="--i:0">
+<p class="eyebrow">做梦 ②</p>
+<h2>做梦可以构建新的记忆表示</h2>
+</div>
+<div class="split wide-fig">
+<div class="col">
+<p class="rise" style="--i:1"><b>维基</b>：Claude 就某个主题写成的一组页面，彼此链接，也链接到其他笔记，像一张导航地图。</p>
+<div class="card fragment" style="padding:24px"><p class="tag">实验语料</p><p>约 35 万个文件、4.2 亿 token（来自 Stainless 公司）</p></div>
+<div class="card fragment" style="padding:24px"><p class="tag">做法</p><p>Opus 5 在 128 个会话里写页面、合并、核对</p></div>
+</div>
+<img class="fig rise" style="--i:1; width:1104px; height:504px" src="images/fig09.webp" alt="图9 记忆层级图，高亮从转录与记忆笔记指向记忆表示层（维基）的箭头">
+</div>
+<p class="small rise" style="--i:2">图 9　做梦可以构建记忆表示。评测：25 个问题，可配合搜索工具作答。</p>
+<aside class="notes">维基不是原文的复制，而是按主题重组、互相链接的导航层。</aside>
+</section>
+
+<section id="wiki-scale" data-transition="fade">
+<div class="head rise" style="--i:0">
+<p class="eyebrow">做梦 ② · 结果</p>
+<h2>做梦越多，维基越好用</h2>
+</div>
+<div class="split wide-fig">
+<div class="col" style="gap:32px">
+<div class="stat fragment"><p class="num" style="font-size:72px">13% → 48%</p><p class="num-label">仅用维基：做梦从 2 个会话扩展到 128 个会话</p></div>
+<div class="stat fragment"><p class="num" style="font-size:72px">61% vs 53%</p><p class="num-label">维基 + 搜索，对比仅用搜索</p></div>
+<div class="stat fragment"><p class="num" style="font-size:72px">≈ 20,000</p><p class="num-label">维基 + 搜索每题节省的 token</p></div>
+</div>
+<img class="fig rise" style="--i:1; width:1104px; height:504px" src="images/fig10.webp" alt="图10 中间折线图：随做梦 token 从 2M 增至 128M，维基+搜索 54%→61%，仅维基 13%→48%，仅搜索持平 53%；两侧网络图：2 个会话后 103 页 766 条链接，128 个会话后 222 页 12,893 条链接">
+</div>
+<p class="small rise" style="--i:2">图 10　两侧为示例维基：2 个会话后 103 页、766 条链接；128 个会话后 222 页、12,893 条链接。每个点是一页，连线表示链接。</p>
+<aside class="notes">中间是 25 个问题上的得分，随 Claude 在连续会话中构建维基而变化。维基 + 搜索从 54% 升到 61%，单独使用维基最高 48%。点击三次展示三组关键数字。</aside>
+</section>
+
+<section id="lab" data-transition="fade">
+<div class="head rise" style="--i:0">
+<p class="eyebrow">做梦 ② · 法律场景</p>
+<h2>跨文档、需判断的问题，维基最有用</h2>
+</div>
+<div style="display:grid; grid-template-columns:927px 657px; gap:80px; align-items:center; flex:1">
+<div class="col" style="gap:32px">
+<p class="rise" style="--i:1">在 Harvey LAB 的并购任务（24 个问题）上，对比“维基”与“搜索”：</p>
+<div class="cards c2">
+<div class="card fragment"><p class="tag">维基</p><p class="num">87%</p></div>
+<div class="card fragment"><p class="tag">搜索</p><p class="num" style="color:var(--muted)">73%</p></div>
+</div>
+<p class="fragment" style="font-size:26px">差距集中在<b>跨多份文档</b>和<b>需要判断或计算</b>的问题上。若答案大多出自单份文档（如交易概述备忘录），维基就看不出明显优势。</p>
+</div>
+<img class="fig rise" style="--i:1; width:657px; height:632px" src="images/fig11.webp" alt="图11 两个法律任务示意：左为维基有帮助的并购任务，24 条评分标准，多数横跨 10 份文档中的 2 份以上，9 条需要判断或计算；右为维基帮助不大的任务，57 条标准，大多只来自一份文档">
+</div>
+<aside class="notes">图 11：每个面板左侧列出评分标准，右侧列出来源文档。右侧任务里维基没有显示出相对搜索的明显提升。</aside>
+</section>
+
+<section id="borges" class="dark" data-transition="fade">
+<div class="head rise" style="--i:0">
+<p class="eyebrow">做梦 ② · 局限</p>
+<h2>当地图比领土还大</h2>
+</div>
+<div style="display:grid; grid-template-columns:600px 1024px; gap:40px; align-items:center; flex:1">
+<div class="col" style="gap:32px">
+<div class="stat rise" style="--i:1"><p class="num">1.77×</p><p class="num-label">维基体积是原始语料的 1.77 倍</p></div>
+<p class="fragment" style="font-size:26px">10 份文档共 115 KB → 维基 68 页、255 条链接、203 KB，还有些页面没有任何链接。</p>
+<p class="fragment" style="font-size:26px">文章借用博尔赫斯《论科学的精确性》：一张与帝国一样大的地图，也就失去了地图的意义。</p>
+</div>
+<img class="rise" style="--i:1; width:1024px; height:573px; border-radius:16px; object-fit:contain" src="images/fig12.webp" alt="图12 维基构建示意：10 份文档语料 115 KB，生成的维基 68 页、255 条链接、203 KB，为语料的 1.77 倍，部分页面没有链接">
+</div>
+<aside class="notes">图 12：维基长得比原始文件还大。这提醒我们：记忆表示需要被约束和聚焦，否则会变成冗余的副本。</aside>
+</section>
+
+<section id="promote" data-transition="fade">
+<div class="head rise" style="--i:0">
+<p class="eyebrow">做梦 ③</p>
+<h2>把笔记提升到层级顶端</h2>
+</div>
+<div class="split wide-fig">
+<div class="col">
+<p class="rise" style="--i:1; font-size:28px">顶层会被注入每一次会话，Claude 不用搜索就能看到。但代价也在：</p>
+<div class="step fragment"><p class="n">1</p><p>注入的 token 很贵</p></div>
+<div class="step fragment"><p class="n">2</p><p>错误笔记会随之扩散</p></div>
+<div class="step fragment"><p class="n">3</p><p>加载了，不等于会照做</p></div>
+</div>
+<img class="fig rise" style="--i:1; width:1104px; height:504px" src="images/fig13.webp" alt="图13 记忆层级图，高亮从转录与记忆表示指向注入上下文层的箭头，注入上下文再输入下一次会话">
+</div>
+<p class="small fragment">所以做梦要让顶层保持精简：细节下沉，只留链接。例如 Claude Code 的自动记忆只加载 MEMORY.md 索引的前 200 行或 25 KB。</p>
+<aside class="notes">图 13：注入上下文会被加载进每个会话，下面各层在需要时才被读取或搜索。文章引用 Claude Code 文档：指令文件越长，遵循度越低。</aside>
+</section>
+
+<section id="focus" data-transition="fade">
+<div class="head rise" style="--i:0">
+<p class="eyebrow">做梦 ④</p>
+<h2>让记忆聚焦于具体目标</h2>
+</div>
+<div class="split wide-fig">
+<div class="col" style="gap:32px">
+<div class="stat rise" style="--i:1"><p class="num" style="font-size:72px; color:var(--muted)">41 / 57</p><p class="num-label">之前：多个智能体写同一张共享表，互相覆盖，只留下 72% 的合同事实</p></div>
+<div class="stat fragment"><p class="num" style="font-size:72px">57 / 57</p><p class="num-label">之后：经“反思—提议—重建”，改为每份合同一页、逐字引用条款，达成率 100%</p></div>
+</div>
+<img class="fig rise" style="--i:1; width:1104px; height:524px" src="images/fig14.webp" alt="图14 前后对比：左为四个智能体写入共享的 provisions.md，57 条合同事实保留 41 条；右为每份合同一个智能体、各写一页并逐字引用条款，57 条全部保留">
+</div>
+<aside class="notes">图 14：指令改变前后，有多少条被评分的合同事实进入了维基。记忆如何生长，应该根据任务的指令来调节。文章以一个名为 Claude Duet 的助手为例。</aside>
+</section>
+
+<section id="gaps" data-transition="fade">
+<div class="head rise" style="--i:0">
+<p class="eyebrow">做梦 ⑤</p>
+<h2>填补单次会话留下的空白</h2>
+</div>
+<div class="split wide-fig">
+<div class="col" style="gap:28px">
+<p class="rise" style="--i:1; font-size:28px">做梦跨会话搜索，找出模式与常见错误。第二轮做梦：</p>
+<div class="step fragment"><p class="n">1</p><p>发现 9 条指向不存在的“escrow-agreement”页的链接</p></div>
+<div class="step fragment"><p class="n">2</p><p>把它们改指向已有页面</p></div>
+<div class="step fragment"><p class="n">3</p><p>新增索引、指引邮件、升级处理三页</p></div>
+</div>
+<img class="fig rise" style="--i:1; width:1104px; height:521px" src="images/fig15.webp" alt="图15 第二轮做梦前后的维基网络图：之前 38 个条目、225 条链接，其中 9 条指向缺失页；之后 41 个条目、278 条链接，链接改指向 buyer-form-escrow-agreement，并新增索引、指引邮件和升级处理页">
+</div>
+<p class="small rise" style="--i:2">图 15　第二轮做梦前后：38 个条目 / 225 条链接 → 41 个条目 / 278 条链接。</p>
+<aside class="notes">图 15：维基在第二轮做梦前后的对比。重点是做梦能看到单次会话看不到的跨会话问题。</aside>
+</section>
+
+<section id="questions" data-transition="fade">
+<div class="head rise" style="--i:0">
+<p class="eyebrow">第三部分 · 向后思考，向前看</p>
+<h2>仍待回答的三个问题</h2>
+</div>
+<div class="cards c3" style="flex:1">
+<div class="card fragment" style="gap:20px"><p class="tag">01 · 何时创建</p><h3>边做边写，还是事后整理？</h3><p>任务中写入能抓住当下的显著性，却会分散注意力；做梦把创建移到后台，但产出可能没那么容易被用上。</p></div>
+<div class="card fragment" style="gap:20px"><p class="tag">02 · 如何保鲜</p><h3>记忆怎样保持最新？</h3><p>做梦要花算力，所以应聚焦在会变化的信息上，或按访问频率调节做梦的节奏。</p></div>
+<div class="card fragment" style="gap:20px"><p class="tag">03 · 地基是什么</p><h3>转录搜索够不够当地基？</h3><p>维基好用，但需要算力来避免错误和幻觉；也许可搜索的转录才是一切记忆的基础。</p></div>
+</div>
+<aside class="notes">点击三次，依次展开三个开放问题。这些是原文结尾提出的研究方向。</aside>
+</section>
+
+<section id="close" class="dark">
+<div class="head rise" style="--i:0">
+<p class="eyebrow">总结</p>
+<h2>做梦让 Claude 向后回看，整理记忆、纠正错误</h2>
+</div>
+<div class="cards c4" style="flex:1">
+<div class="card rise" style="--i:1"><p class="tag">纠错</p><h3>对照转录改正笔记</h3></div>
+<div class="card rise" style="--i:2"><p class="tag">构建</p><h3>把经验织成维基</h3></div>
+<div class="card rise" style="--i:3"><p class="tag">提升</p><h3>精选内容注入每次会话</h3></div>
+<div class="card rise" style="--i:4"><p class="tag">聚焦与补全</p><h3>按目标重组，填补空白</h3></div>
+</div>
+<p class="small rise" style="--i:5">原文：Anthropic，《The components of agent memory》，Lance Martin，2026 年 11 月 6 日。配图：Monika Tuchowska。原文附有“做梦入门”和“知识维基”两份 Cookbook。</p>
+<aside class="notes">收尾：前半部分讲 Claude 在任务中写记忆笔记，关键是判断什么值得记、走完学习闭环；后半部分讲做梦——在空闲时回看转录，纠错、构建、提升、聚焦和补全记忆。</aside>
+</section>
+
+</div>
+<div id="notes"></div>
+<nav id="hud" aria-label="演示控制">
+<button id="prev" aria-label="上一步">‹</button><span id="pos"></span><button id="next" aria-label="下一步">›</button>
+<button id="nb" aria-label="演讲者备注">备注</button><button id="fs" aria-label="全屏">⛶</button>
+</nav>
+<script>
+const stage=document.getElementById('stage'),S=[...stage.children];S.forEach((s,j)=>s.dataset.n=j+1);
+let i=0;
+function fit(){const k=Math.min(innerWidth/1920,innerHeight/1080);stage.style.transform=`translate(${(innerWidth-1920*k)/2}px,${(innerHeight-1080*k)/2}px) scale(${k})`;}
+const frags=s=>[...s.querySelectorAll('.fragment')];
+function show(n,fromEnd){
+  i=Math.max(0,Math.min(S.length-1,n));
+  S.forEach((s,j)=>s.classList.toggle('active',j===i));
+  frags(S[i]).forEach(f=>f.classList.toggle('visible',!!fromEnd));
+  document.getElementById('pos').textContent=(i+1)+' / '+S.length;
+  const a=S[i].querySelector('aside.notes');document.getElementById('notes').textContent=a?a.textContent:'';
+  history.replaceState(null,'','#'+(i+1));
+}
+function next(){const h=frags(S[i]).filter(f=>!f.classList.contains('visible'));if(h.length)h[0].classList.add('visible');else if(i<S.length-1)show(i+1);}
+function prev(){const v=frags(S[i]).filter(f=>f.classList.contains('visible'));if(v.length)v[v.length-1].classList.remove('visible');else if(i>0)show(i-1,true);}
+addEventListener('keydown',e=>{
+  if(['ArrowRight','ArrowDown',' ','PageDown','Enter'].includes(e.key)){e.preventDefault();next();}
+  else if(['ArrowLeft','ArrowUp','PageUp','Backspace'].includes(e.key)){e.preventDefault();prev();}
+  else if(e.key==='Home')show(0);else if(e.key==='End')show(S.length-1,true);
+  else if(e.key==='n')document.getElementById('notes').classList.toggle('on');
+  else if(e.key==='f')toggleFs();
+});
+stage.addEventListener('click',e=>{(e.clientX<innerWidth/3)?prev():next();});
+document.getElementById('next').onclick=next;document.getElementById('prev').onclick=prev;
+document.getElementById('nb').onclick=()=>document.getElementById('notes').classList.toggle('on');
+function toggleFs(){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();}
+document.getElementById('fs').onclick=toggleFs;
+addEventListener('resize',fit);fit();
+show((parseInt(location.hash.slice(1))||1)-1);
+</script>
+</body>
+</html>

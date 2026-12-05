@@ -1,0 +1,17 @@
+<section id="promote" data-transition="fade">
+<div class="head rise" style="--i:0">
+<p class="eyebrow">做梦 ③</p>
+<h2>把笔记提升到层级顶端</h2>
+</div>
+<div class="split wide-fig">
+<div class="col">
+<p class="rise" style="--i:1; font-size:28px">顶层会被注入每一次会话，Claude 不用搜索就能看到。但代价也在：</p>
+<div class="step fragment"><p class="n">1</p><p>注入的 token 很贵</p></div>
+<div class="step fragment"><p class="n">2</p><p>错误笔记会随之扩散</p></div>
+<div class="step fragment"><p class="n">3</p><p>加载了，不等于会照做</p></div>
+</div>
+<img class="fig rise" style="--i:1; width:1104px; height:504px" src="images/fig13.webp" alt="图13 记忆层级图，高亮从转录与记忆表示指向注入上下文层的箭头，注入上下文再输入下一次会话">
+</div>
+<p class="small fragment">所以做梦要让顶层保持精简：细节下沉，只留链接。例如 Claude Code 的自动记忆只加载 MEMORY.md 索引的前 200 行或 25 KB。</p>
+<aside>图 13：注入上下文会被加载进每个会话，下面各层在需要时才被读取或搜索。文章引用 Claude Code 文档：指令文件越长，遵循度越低。</aside>
+</section>

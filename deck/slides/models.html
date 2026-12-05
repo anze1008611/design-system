@@ -1,0 +1,16 @@
+<section id="models" data-transition="fade">
+<div class="head rise" style="--i:0">
+<p class="eyebrow">记忆笔记 · CL-Bench</p>
+<h2>新模型学会了闭环</h2>
+</div>
+<div class="split wide-fig">
+<div class="col">
+<p class="fragment" style="font-size:26px"><b>Sonnet 4.6</b>：写下未经检验的理论，几乎没有收益（0.330 → 0.364）</p>
+<p class="fragment" style="font-size:26px"><b>Opus 4.7</b>：整合笔记，区分已核实与未确认（0.383 → 0.700）</p>
+<p class="fragment" style="font-size:26px"><b>Opus 5</b>：第一个走完闭环——规则、依据、陷阱提醒（0.564 → 0.828）</p>
+<p class="fragment" style="font-size:26px"><b>Opus 5.5</b>：起点更高，有记忆后与 Opus 5 相当（0.655 → 0.838）</p>
+</div>
+<img class="fig rise" style="--i:1; width:1104px; height:621px" src="images/fig03.webp" alt="图3 CL-Bench 数据库任务平均奖励，各模型无记忆基线与有记忆对比：Opus 5.5 0.655→0.838，Sonnet 5.5 0.644→0.833，Opus 5 0.564→0.828，Opus 4.7 0.383→0.700，Sonnet 5 0.306→0.610，Sonnet 4.6 0.330→0.364">
+</div>
+<aside>图 3：CL-Bench 数据库任务，各模型“有记忆”与“无状态基线”的平均奖励对比。点击四次，按模型代际逐条讲解。Sonnet 5 会把答案标为已确认并写下更正（0.306 → 0.610）；Sonnet 5.5 与 Opus 5.5 也都走完了闭环。</aside>
+</section>
